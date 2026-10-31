@@ -25,8 +25,8 @@
 // that leaves those alone bumps only VERSION, and every server already
 // running keeps accepting the new client; a release that touches them bumps
 // both, and that one is a server release too.
-#define VERSION 1121   // (1116: 28 Oct, the client's checks fixed - no server change, SERVER_VERSION stayed 1115; 1117: the private room's CONNECTING, the spectator's WATCHERS; 1118: the region list's count in its title, CONNECTING from it, the watched kart's lap chime - no server change, SERVER_VERSION stays 1117; 1119: the warp orb's near tie at the kart it hits, and SERVER_VERSION 1119 with it; 1120: Europe West and Europe North (Mexico's place, open) - no server change, SERVER_VERSION stays 1119; 1121: Peru in Beta's place (country 7, every build), the lobby clock that stuck at RETURNING TO LOBBY IN 1 after a CANCEL crossed the start, WEAPON TUNING (the vote after the laps: ORIGINAL or BALANCED odds) and BALANCED's warp orb rules (one on the track, the server's go-ahead first, the 4 s gap, its speed) - SERVER_VERSION 1121 with it)
-#define SERVER_VERSION 1121   // (1119 until 1121: Matt, 31 Oct - WEAPON TUNING and the warp orb's go-ahead change the protocol; 1119's signing key kept, so no new launcher: see CG_MessageRoom's signed join)
+#define VERSION 1123   // (1116: 28 Oct, the client's checks fixed - no server change, SERVER_VERSION stayed 1115; 1117: the private room's CONNECTING, the spectator's WATCHERS; 1118: the region list's count in its title, CONNECTING from it, the watched kart's lap chime - no server change, SERVER_VERSION stays 1117; 1119: the warp orb's near tie at the kart it hits, and SERVER_VERSION 1119 with it; 1120: Europe West and Europe North (Mexico's place, open) - no server change, SERVER_VERSION stays 1119; 1121: Peru in Beta's place (country 7, every build), the lobby clock that stuck at RETURNING TO LOBBY IN 1 after a CANCEL crossed the start, WEAPON TUNING (the vote after the laps: ORIGINAL or BALANCED odds) and BALANCED's warp orb rules (one on the track, the server's go-ahead first, the 4 s gap, its speed) - SERVER_VERSION 1121 with it; 1122 (never released: all of it is in 1123): the room's WEAPON TUNING under the laps on the lobby's track picture, other players' mask themes, and (1 Nov) WEAPON TUNING's EXPLOSIVE ONLY, POTIONS ONLY, WARPLESS and CLOCKLESS (NET_VOTING 3: a server change), BALANCED's refused warp orb kept in hand, its speed 30% over the game's; 1123 (Matt, 1 Nov 2026: "Bump the client and server to 1123"): 1122's, and WEAPON TUNING with nobody voting BALANCED - SERVER_VERSION 1123 with it, 1119's key kept)
+#define SERVER_VERSION 1123   // (1121 until 1123: Matt, 1 Nov 2026 - WEAPON TUNING's six rows and the track messages' three bits (NET_VOTING 3), nobody voting BALANCED, the refused orb kept in hand; 1119's signing key still kept, so no new launcher; 1119 until 1121: Matt, 31 Oct - WEAPON TUNING and the warp orb's go-ahead change the protocol; 1119's signing key kept, so no new launcher: see CG_MessageRoom's signed join)
 
 // The server's SV_main.c names the protocol it was written for (SV_PROTOCOL,
 // defined before it includes this header; 1111). One from another release
@@ -85,8 +85,10 @@
 // host's PLAYER VOTING (HOST_ACTION_VOTING). SV_main.c checks for this to
 // catch a stale global.h. 2: WEAPON TUNING after the laps (VOTE_TUNING,
 // SG_MessageVote's phaseHi and lap, SG/CG_MessageTrack's tuning; Matt,
-// 30 Oct 2026).
-#define NET_VOTING 2
+// 30 Oct 2026). 3: its EXPLOSIVE ONLY, POTIONS ONLY, WARPLESS and CLOCKLESS
+// rows (Matt, 1 Nov 2026: VOTE_TUNING_ROWS 6, TUNING_EXPLOSIVE to
+// TUNING_CLOCKLESS, the track messages' tuning three bits).
+#define NET_VOTING 3
 
 // The kart message's lap word and number (CG/SG_EverythingKart.lap and .seq,
 // NET_LAP_* below; 1104): every machine ranks the other players' karts by
@@ -132,7 +134,7 @@
 #define VOTE_SECONDS   30
 #define VOTE_TRACKS    18
 #define VOTE_LAP_ROWS  8
-#define VOTE_TUNING_ROWS 2
+#define VOTE_TUNING_ROWS 6
 // the rows of a vote (0 for none: VOTE_NONE, a phase no vote has)
 #define VOTE_OPTIONS(phase) ((phase) == VOTE_TRACK ? VOTE_TRACKS : (phase) == VOTE_LAPS ? VOTE_LAP_ROWS : \
 	(phase) == VOTE_TUNING ? VOTE_TUNING_ROWS : 0)
@@ -140,16 +142,39 @@
 // WEAPON TUNING (Matt, 30 Oct 2026), voted after the laps or picked by the
 // host after LAP SELECT: the ? box's odds for the race. ORIGINAL the retail
 // NTSC-U game's (its tables and its rules; lastPlace.c), BALANCED
-// OnlineCTR's own (lastPlace.c's raceOdds, 1st and last place's tables).
-// The room's is TUNING_* - 0 BALANCED, so a server or a message that says
-// nothing of it (a zeroed field, octr's boot memset) leaves the odds as they
-// were - and the list's rows are TUNING_ROW_*, in the order Matt named them.
+// OnlineCTR's own (lastPlace.c's raceOdds, 1st and last place's tables);
+// and from 1 Nov 2026 (Matt) EXPLOSIVE ONLY - every ? box a TNT, a Nitro
+// when juiced - POTIONS ONLY - every ? box a beaker - WARPLESS - BALANCED's
+// odds with no warp orb - and CLOCKLESS - BALANCED's with no clock
+// (lastPlace.c). The room's is TUNING_* - 0 BALANCED, so a server or a
+// message that says nothing of it (a zeroed field, octr's boot memset)
+// leaves the odds as they were - and the list's rows are TUNING_ROW_*, in
+// the order Matt named them. TUNING_COUNT: the values there are (the track
+// messages' three bits hold them).
 #define TUNING_BALANCED     0
 #define TUNING_ORIGINAL     1
-#define TUNING_ROW_ORIGINAL 0
-#define TUNING_ROW_BALANCED 1
-#define TUNING_FROM_ROW(row) (((row) == TUNING_ROW_ORIGINAL) ? TUNING_ORIGINAL : TUNING_BALANCED)
-#define TUNING_ROW_OF(t)     (((t) == TUNING_ORIGINAL) ? TUNING_ROW_ORIGINAL : TUNING_ROW_BALANCED)
+#define TUNING_EXPLOSIVE    2
+#define TUNING_POTIONS      3
+#define TUNING_WARPLESS     4
+#define TUNING_CLOCKLESS    5
+#define TUNING_COUNT        6
+#define TUNING_ROW_ORIGINAL  0
+#define TUNING_ROW_BALANCED  1
+#define TUNING_ROW_EXPLOSIVE 2
+#define TUNING_ROW_POTIONS   3
+#define TUNING_ROW_WARPLESS  4
+#define TUNING_ROW_CLOCKLESS 5
+#define TUNING_FROM_ROW(row) (((row) == TUNING_ROW_ORIGINAL) ? TUNING_ORIGINAL : ((row) == TUNING_ROW_EXPLOSIVE) ? TUNING_EXPLOSIVE : \
+	((row) == TUNING_ROW_POTIONS) ? TUNING_POTIONS : ((row) == TUNING_ROW_WARPLESS) ? TUNING_WARPLESS : \
+	((row) == TUNING_ROW_CLOCKLESS) ? TUNING_CLOCKLESS : TUNING_BALANCED)
+#define TUNING_ROW_OF(t)     (((t) == TUNING_ORIGINAL) ? TUNING_ROW_ORIGINAL : ((t) == TUNING_EXPLOSIVE) ? TUNING_ROW_EXPLOSIVE : \
+	((t) == TUNING_POTIONS) ? TUNING_ROW_POTIONS : ((t) == TUNING_WARPLESS) ? TUNING_ROW_WARPLESS : \
+	((t) == TUNING_CLOCKLESS) ? TUNING_ROW_CLOCKLESS : TUNING_ROW_BALANCED)
+// The tunings on BALANCED's odds - BALANCED, and WARPLESS and CLOCKLESS (its
+// odds less one item) - which BALANCED's warp orb rules hold in: one orb on
+// the track, the server's go-ahead first, the 4 s gap (netWeapons.c, the
+// server's Orb_*). Its speed is every tuning's but ORIGINAL's (NetOrb_Speed).
+#define TUNING_BALANCED_ODDS(t) ((t) == TUNING_BALANCED || (t) == TUNING_WARPLESS || (t) == TUNING_CLOCKLESS)
 
 // The ROM's vote box (vote.c): the list this far left of the host's list's
 // place, the VOTES column at its right, the box round both centred where the
@@ -164,18 +189,28 @@
 
 // ModsC, the code block in expansion RAM (ModsC.c): where it is linked and
 // loaded to, its ceiling, and the disc file it travels in - lang/ja.lng,
-// bigfile.txt line 235, which the USA build never reads.
-// (kartVideo.c keeps the video decoder's table just under it, from
-// 0x8078F000, the kart model cache's end - kartCache.c, from the
-// allocator's ceiling at 0x80720000.) The ceiling: the Saffi flame tables
-// (saffiFlame.h); a whole number of sectors from MODSC_ADDR, so the block's
-// whole-sector read stays under it (saffiFlame.c checks both). 0x807B0000
-// until 16 Oct 2026, under the kart view's old 48 KB model buffer - unused
-// since the models moved to their cache; 0x807BC000 until 25 Oct 2026
-// (1114: the tables moved up to the top of their 16 KB, 6 KB more here).
-#define MODSC_ADDR 0x807A0000
-#define MODSC_END  0x807C0000   // (1117: up to the track pictures, the Saffi flame tables moved under the kart cache's top - saffiFlame.h)
+// bigfile.txt line 235, which the USA build never reads. The link address
+// is also decompile/buildList.txt's modsc line and disc.json's lang/ja.lng
+// "modsc" address: custom_actions.py checks the three and the map agree,
+// and takes the anti-cheat's ModsC start (ramRef.h) from here.
+// Under it, up from the allocator's ceiling at 0x80720000: the kart model
+// cache (kartCache.c, up to the Saffi flame tables), the Saffi flame tables
+// (saffiFlame.h), the video decoder's table right under this block
+// (KV_VLC_ADDR below, kartVideo.c). The ceiling: the track pictures
+// (PIC_BUFFER_ADDR, trackPic.c); a whole number of sectors from MODSC_ADDR,
+// so the block's whole-sector read stays under it (saffiFlame.c checks).
+// 0x807A0000 until 31 Oct 2026 (1122: 64 KB more, the three below moved
+// down out of the kart cache's slack - the sixteen models take 0x58000 of
+// its 0x6C800). The ceiling: 0x807B0000 until 16 Oct 2026, 0x807BC000 until
+// 25 Oct, 0x807BD800 until 28 Oct (1117: up to the track pictures).
+#define MODSC_ADDR 0x80790000
+#define MODSC_END  0x807C0000
 #define BI_MODSC   234
+
+// The video decoder's VLC table (kartVideo.c): VlcTable.bin, 69,632 bytes,
+// 34 whole sectors, read once a session just after ModsC, right under it.
+#define KV_VLC_BYTES 0x11000
+#define KV_VLC_ADDR  (MODSC_ADDR - KV_VLC_BYTES)
 
 // The game modes' knockout chime (leaverSound.c): KART.HWL sample 156, raw
 // SPU ADPCM, in its own disc file - lang/uk.lng, bigfile.txt line 237, which
@@ -310,7 +345,7 @@
 #define ROOM_OPEN_INDEX(rn) ((rn) < ROOM_PAGES_OPEN * ROOM_PAGE_ROWS)
 // a room list row's text, "TAG YOU'RE IT - 12/12", with its 0 and the space
 // menu.c writes after the count and cuts off beside two digits; and a
-// region list row's, "EUROPE NORTH  999MS  999 ONLINE" and its 0 (ServerList_Rows,
+// region list row's, "FINLAND       999MS  999 PLAYERS" and its 0 (ServerList_Rows,
 // home.c), which share the buffer (roomRows, in Mods4.c)
 #define ROOM_LABEL_SIZE 36   // (29 until 1117: the room rows' ULTRA SACRED FIRE kinds - menu.c; the buffer in ModsC since, home.c)
 
@@ -504,7 +539,9 @@ STATIC_ASSERT2(MAX_NUM_PLAYERS <= ROOM_PLAYERS(0xFF) &&
 //                  the asker fires it; to everyone else an orb is out (no
 //                  orb from a ? box until it has gone: lastPlace.c).
 //   NET_ORB_NO     server -> the asker alone: no, another orb is out (or the
-//                  asker is out of the round) - the orb becomes a mask (Matt).
+//                  asker is out of the round) - the orb stays in hand, for the
+//                  button again once the track is clear (Matt, 1 Nov 2026;
+//                  a mask until then).
 //   NET_ORB_CANCEL ROM -> server: a go-ahead that could not be used (the orb
 //                  lost, or its fire window over); server -> every racer,
 //                  clientID the owner: that grant or orb is over (a timeout,
@@ -1505,11 +1542,10 @@ struct SG_MessageTrack
 	// the room's vote put the track in (Vote_Finish), not the host's pick:
 	// the host cannot take it back (CG_TRACKCANCEL; octr->trackVoted)
 	unsigned char voted : 1;
-	// the race's WEAPON TUNING, TUNING_* (octr->weaponTuning; NET_VOTING 2):
-	// voted or the host's, TUNING_BALANCED in a room without it
-	// (ROOM_ROLLS_ITEMS)
-	unsigned char tuning : 1;
-	unsigned char padding : 2;
+	// the race's WEAPON TUNING, TUNING_* (octr->weaponTuning; NET_VOTING 2,
+	// three bits from NET_VOTING 3, the byte's last): voted or the host's,
+	// TUNING_BALANCED in a room without it (ROOM_ROLLS_ITEMS)
+	unsigned char tuning : 3;
 
 	unsigned char trackID : 5;
 	unsigned char lapID : 3;
@@ -1824,10 +1860,10 @@ struct CG_MessageRoom
 // from one address and it is kept off the server for a while (SV_auth.c).
 // A new key with a SERVER_VERSION, as a rule (1117, 1119: an old launcher's
 // key refused, so every player updates it) - but not always: 1121 kept
-// 1119's (Matt, 31 Oct 2026: no new launcher). The launcher signs whatever
-// the client hands it, the version in it too, so 1119's launchers sign 1121's
-// joins, and an older client is still refused for its SERVER_VERSION, signed
-// or not. (OCTR_AUTH_NONCE_LEN, OCTR_AUTH_SIG_LEN
+// 1119's (Matt, 31 Oct 2026: no new launcher), and 1123 too. The launcher
+// signs whatever the client hands it, the version in it too, so 1119's
+// launchers sign 1121's and 1123's joins, and an older client is still
+// refused for its SERVER_VERSION, signed or not. (OCTR_AUTH_NONCE_LEN, OCTR_AUTH_SIG_LEN
 // and OCTR_AUTH_MSG_LEN: with PRIVATE_ROOM_INDEX above, ahead of both
 // structs.)
 
@@ -1845,10 +1881,11 @@ struct CG_MessageTrack
 {
 	// 15 types, 15 bytes max
 	unsigned char type : 4;
-	// the host's WEAPON TUNING, TUNING_* (NET_VOTING 2): the server takes
-	// TUNING_BALANCED in a room without it (ROOM_ROLLS_ITEMS)
-	unsigned char tuning : 1;
-	unsigned char padding : 3;
+	// the host's WEAPON TUNING, TUNING_* (NET_VOTING 2, three bits from
+	// NET_VOTING 3): the server takes TUNING_BALANCED in a room without it
+	// (ROOM_ROLLS_ITEMS)
+	unsigned char tuning : 3;
+	unsigned char padding : 1;
 
 	unsigned char trackID : 5;
 	unsigned char lapID : 3;

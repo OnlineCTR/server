@@ -850,7 +850,7 @@ static void Backfill_Tick(void)
 			struct CG_MessageVote m;
 			b->voteAt = 0;
 			// (a random row of the vote running: VOTE_OPTIONS, WEAPON TUNING's
-			// two among them - a row past them is a modified client's to the
+			// six among them - a row past them is a modified client's to the
 			// server, Suspect; none for a phase this header does not know)
 			int options = VOTE_OPTIONS(b->votePhase);
 			if (b->votePhase != VOTE_NONE && options > 0)
@@ -875,9 +875,11 @@ static void Backfill_Tick(void)
 				m.trackID = rand() % VOTE_TRACKS;
 				m.lapID = rand() % VOTE_LAP_ROWS;
 				// and a random WEAPON TUNING, as the host's page picks it
-				// (NET_VOTING 2): the server takes BALANCED in a room without
-				// it (Room_NoTuningPick), so every room can be sent either
-				m.tuning = rand() & 1;
+				// (NET_VOTING 3: any of the three bits' eight, 6 and 7 none -
+				// Room_TrackIn takes them as BALANCED): the server takes
+				// BALANCED in a room without it (Room_NoTuningPick), so every
+				// room can be sent any
+				m.tuning = rand() & 7;
 				Bot_Send(b, &m, sizeof(m));
 			}
 		}

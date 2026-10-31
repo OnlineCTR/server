@@ -39,7 +39,7 @@
 // The protocol this file was written for: global.h refuses to build with
 // another release's (SERVER_VERSION), which would have this relay messages
 // of a size and meaning it does not know.
-#define SV_PROTOCOL 1121   // (1119 until 1121: Matt, 31 Oct - WEAPON TUNING and the warp orb's go-ahead)
+#define SV_PROTOCOL 1123   // (1121 until 1123: Matt, 1 Nov 2026 - WEAPON TUNING's six rows, nobody voting BALANCED, the refused orb kept; 1119 until 1121: Matt, 31 Oct - WEAPON TUNING and the warp orb's go-ahead)
 #include "global.h"
 
 // The header has to be the one these sources were written against. A stale
@@ -76,8 +76,11 @@
 // rows, SG_MessageVote's phaseHi and lap, SG/CG_MessageTrack's tuning,
 // ROOM_ROLLS_ITEMS): an older header has none of these names, and its
 // SG_VOTE would cut VOTE_TUNING (4) to the two bits of phase - VOTE_NONE,
-// with no warning.
-#if !defined(NET_HOST_ACTIONS) || (NET_HOST_ACTIONS < 2) || !defined(NET_VOTING) || (NET_VOTING < 2)
+// with no warning. NET_VOTING 3, its EXPLOSIVE ONLY, POTIONS ONLY, WARPLESS
+// and CLOCKLESS rows (Matt, 1 Nov 2026: VOTE_TUNING_ROWS 6, TUNING_COUNT,
+// TUNING_BALANCED_ODDS, the track messages' tuning three bits): an older
+// header counts two rows and sends one bit.
+#if !defined(NET_HOST_ACTIONS) || (NET_HOST_ACTIONS < 2) || !defined(NET_VOTING) || (NET_VOTING < 3)
 #error "global.h is older than SV_main.c: replace it with the global.h from this release's zip (see README)"
 #endif
 #if !defined(MAX_NUM_PLAYERS) || (MAX_NUM_PLAYERS != 12)
@@ -1476,7 +1479,9 @@ static int Room_NoLapPick(RoomInfo* ri)
 }
 
 // WEAPON TUNING (Matt, 30 Oct 2026: ORIGINAL, the retail game's odds, or
-// BALANCED, OnlineCTR's) only where the ? box rolls its item: CLASSIC,
+// BALANCED, OnlineCTR's; 1 Nov 2026: EXPLOSIVE ONLY, every ? box a TNT,
+// POTIONS ONLY, every ? box a beaker, WARPLESS and CLOCKLESS, BALANCED's
+// odds with no warp orb or no clock) only where the ? box rolls its item: CLASSIC,
 // ELIMINATION and CLASSIC USF (global.h's ROOM_ROLLS_ITEMS, which the ROM
 // reads too). The NO ITEMS rooms roll nothing, and POTION GAME, BOMBARDMENT
 // and TAG give their one weapon whatever the odds say (ROOM_FORCED_ITEM):
@@ -1520,15 +1525,18 @@ static void Room_TrackIn(RoomInfo* ri, int trackID, int lapID, int voted, int tu
 	ri->trackVoted = voted ? 1 : 0;
 	ri->lapPlayed = (unsigned char)lapID;
 	ri->levelPlayed = (unsigned char)trackID;
-	ri->tuningPlayed = (unsigned char)(tuning == TUNING_ORIGINAL ? TUNING_ORIGINAL : TUNING_BALANCED);
+	ri->tuningPlayed = (unsigned char)((tuning >= 0 && tuning < TUNING_COUNT) ? tuning : TUNING_BALANCED);
 
 	Track_Fill(ri, &s);
 
 	// (WEAPON TUNING named only in the rooms that have it: the others' is
 	// always BALANCED, and says nothing)
 	{
-		const char* tuningNote = Room_NoTuningPick(ri) ? "" :
-			(ri->tuningPlayed == TUNING_ORIGINAL ? ", weapon tuning ORIGINAL" : ", weapon tuning BALANCED");
+		static const char* const tuningNames[TUNING_COUNT] = {
+			", weapon tuning BALANCED", ", weapon tuning ORIGINAL",
+			", weapon tuning EXPLOSIVE ONLY", ", weapon tuning POTIONS ONLY",
+			", weapon tuning WARPLESS", ", weapon tuning CLOCKLESS" };
+		const char* tuningNote = Room_NoTuningPick(ri) ? "" : tuningNames[ri->tuningPlayed];
 
 		PrintPrefix((int)(ri - roomInfos) + 1);
 		if (Room_NoLapPick(ri))
@@ -1559,7 +1567,8 @@ static void Room_TrackIn(RoomInfo* ri, int trackID, int lapID, int voted, int tu
 //
 // Unless the host has turned PLAYER VOTING off (CG_HOSTACTION), the room's
 // players vote the track, then the laps, then WEAPON TUNING (Matt, 30 Oct
-// 2026: ORIGINAL or BALANCED, in the rooms whose ? box rolls its item -
+// 2026: ORIGINAL or BALANCED; 1 Nov 2026: EXPLOSIVE ONLY, POTIONS ONLY,
+// WARPLESS or CLOCKLESS too - in the rooms whose ? box rolls its item -
 // Room_NoTuningPick; ELIMINATION goes from the track straight to it, TAG
 // has the track vote alone), in place of the host's pick: a vote opens
 // with each lobby round (the first player in, the room back from a race),
@@ -1669,8 +1678,12 @@ static void Vote_Start(RoomInfo* ri, int phase)
 STATIC_ASSERT2(VOTE_LAP_ROWS <= VOTE_TRACKS && VOTE_TUNING_ROWS <= VOTE_TRACKS, "Vote_Finish: counts[] holds VOTE_TRACKS options");
 
 // The vote closed: the option with the most votes, a tie drawn at random.
-// WEAPON TUNING's the same as the others' (Matt's rule, 30 Oct 2026): a
-// 1-1 split, or nobody voting, is ORIGINAL or BALANCED half the time each.
+// WEAPON TUNING's the same as the others' (Matt's rule, 30 Oct 2026) - a
+// 1-1 split is either half the time - but for nobody voting: BALANCED, the
+// odds every room raced before (Matt, 1 Nov 2026: "default to BALANCED when
+// nobody votes"), not a draw over its six rows, which put a one-weapon or
+// less-one row on a quiet room two races in three. The track and lap votes
+// still draw with nobody voting.
 static void Vote_Finish(RoomInfo* ri)
 {
 	int counts[VOTE_TRACKS];
@@ -1691,8 +1704,11 @@ static void Vote_Finish(RoomInfo* ri)
 	}
 
 	// one of the options level with the most, at random (with no vote at
-	// all, every option is)
+	// all, every option is) - WEAPON TUNING with no vote at all BALANCED
 	pick = 0;
+	if (ri->votePhase == VOTE_TUNING && best == 0)
+		pick = TUNING_ROW_BALANCED;
+	else
 	{
 		int r = rand() % tied;
 		for (i = 0; i < options; i++)
@@ -1702,6 +1718,7 @@ static void Vote_Finish(RoomInfo* ri)
 	PrintPrefix((int)(ri - roomInfos) + 1);
 	printf("%s vote closed (option %d with %d vote%s%s)\n",
 		Vote_Name(ri->votePhase), pick, best, best == 1 ? "" : "s",
+		(ri->votePhase == VOTE_TUNING && best == 0) ? " (nobody voted: BALANCED)" :
 		tied > 1 ? " (drawn from a tie)" : "");
 
 	// Each vote runs on into the next the room has - TRACK, LAPS, WEAPON
@@ -3133,14 +3150,16 @@ static void KartClaim_Relay(RoomInfo* ri, ENetPeer* peer, int peerID, const stru
 // affect this so if a player attempts to deploy a warp orb, have the server
 // first send the 'go ahead' signal (basically the server will track the warp
 // orbs around the track)." In a room that rolls items (ROOM_ROLLS_ITEMS)
-// racing BALANCED (tuningPlayed), the ROM holds a pressed orb in its kart's
+// racing on BALANCED's odds (tuningPlayed: BALANCED, WARPLESS, CLOCKLESS -
+// TUNING_BALANCED_ODDS, as the ROM's NetOrb_Balanced), the ROM holds a pressed orb in its kart's
 // hand and asks first: NET_EV_PROJ_END with arg NET_ORB_ASK, on the identity
 // the orb's shot will have (global.h's NET_ORB_*). The first ask with no orb
 // out is granted - NET_ORB_GO to the whole room: the asker's go-ahead (its
 // client lets it through as the answer to its tentative ask), and everybody
 // else's "an orb is out", which keeps the orb out of their ? boxes
 // (lastPlace.c). Every other ask while that orb stands is refused, to the
-// asker alone (NET_ORB_NO: Matt's answer - the refused orb becomes a mask).
+// asker alone (NET_ORB_NO: its orb stays in hand, for the button again
+// once the track is clear - Matt, 1 Nov 2026; a mask until then).
 // Two players pressing within each other's lag both ask, and only the first
 // in here is granted: that is the point of asking, as a ROM that fired on its
 // own screen could not be told so after. A player out of the round
@@ -3169,7 +3188,9 @@ static void KartClaim_Relay(RoomInfo* ri, ENetPeer* peer, int peerID, const stru
 // and a spectator once it watches - it holds copies of the orb as the racers
 // do, and one called off ends there too; it rolls nothing, so the rest is
 // nothing to it). A race played ORIGINAL (the retail rule, an own orb out
-// gives three missiles) or in a room that rolls nothing is not refereed: an
+// gives three missiles), EXPLOSIVE ONLY or POTIONS ONLY (no orb from a ?
+// box at all) or in a room that rolls nothing is not refereed (WARPLESS is,
+// as BALANCED's odds: it rolls no orb, so there is nothing to referee): an
 // ask there - none should come, the ROM asks only in a refereed race - is
 // granted to the asker alone and nothing is kept, so no ROM is left waiting.
 //
@@ -3181,7 +3202,7 @@ static void KartClaim_Relay(RoomInfo* ri, ENetPeer* peer, int peerID, const stru
 
 static int Orb_Refereed(RoomInfo* ri)
 {
-	return ri->boolRaceAll && ROOM_ROLLS_ITEMS((int)(ri - roomInfos)) && ri->tuningPlayed == TUNING_BALANCED;
+	return ri->boolRaceAll && ROOM_ROLLS_ITEMS((int)(ri - roomInfos)) && TUNING_BALANCED_ODDS(ri->tuningPlayed);
 }
 
 // A log line's start: the room, then "Warp orb: " - or "Warp orb
@@ -3327,8 +3348,8 @@ static void Orb_Event(RoomInfo* ri, ENetPeer* peer, int peerID, const struct CG_
 			return;
 		}
 
-		// another orb out, or asked for first: no (the asker's orb becomes
-		// a mask)
+		// another orb out, or asked for first: no (the asker's orb stays in
+		// hand, for an ask again)
 		Round_SendTo(peer, NET_EV_PROJ_END, peerID, peerID, serial, NET_ORB_NO);
 		if (orbLog)
 		{
@@ -4365,7 +4386,8 @@ void ProcessReceiveEvent(ENetPeer* peer, ENetPacket* packet) {
 				// BALANCED whatever the message said - its ROM's tuning page
 				// locks itself on BALANCED, so only a modified client says
 				// otherwise, and like the lap row above that is no reason to
-				// refuse. One bit: nothing out of range.
+				// refuse. Three bits (NET_VOTING 3): 6 and 7 are no tuning,
+				// and go in as BALANCED (Room_TrackIn).
 				if (Room_NoTuningPick(ri))
 					tuning = TUNING_BALANCED;
 
@@ -4631,8 +4653,9 @@ void ProcessReceiveEvent(ENetPeer* peer, ENetPacket* packet) {
 		{
 			// A player's vote, or a change of it, in the vote running
 			// (Vote_*); the room shown it at once. The close is the tick's.
-			// (the vote running's rows: 18 tracks, 8 lap rows, WEAPON
-			// TUNING's 2 - a third tuning row is a modified client's)
+			// (the vote running's rows, VOTE_OPTIONS: 18 tracks, 8 lap rows,
+			// WEAPON TUNING's 6 since NET_VOTING 3 - a seventh tuning row is
+			// a modified client's)
 			struct CG_MessageVote* r = (struct CG_MessageVote*)recvBuf;
 			int options = VOTE_OPTIONS(ri->votePhase);
 

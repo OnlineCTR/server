@@ -324,14 +324,15 @@
 // pair with a SERVER_VERSION as a rule (tools/Launcher/make_key.py in the
 // game's tree prints the two lines), or the last release's kept - 1121 kept
 // 1119's, so 1119's launchers sign its joins (Matt, 31 Oct 2026: no new
-// launcher); OCTR_CLIENT_PUBKEY_SERVER_VERSION names the release either way.
+// launcher), and 1123 kept it too; OCTR_CLIENT_PUBKEY_SERVER_VERSION names
+// the release either way.
 // A server built with another release's key refuses every join, so this
 // header and global.h come from one release.
 // Running with OCTR_OPEN_SERVER=1 in the environment takes unsigned joins
 // too (a private server for a client built by hand): said at start-up,
 // and never on a public server.
 #define OCTR_CLIENT_PUBKEY_VERSION 1119
-#define OCTR_CLIENT_PUBKEY_SERVER_VERSION 1121   // the release this file is for (SV_auth.c checks it against SERVER_VERSION): 1121 kept 1119's key (Matt, 31 Oct 2026: no new launcher)
+#define OCTR_CLIENT_PUBKEY_SERVER_VERSION 1123   // the release this file is for (SV_auth.c checks it against SERVER_VERSION): 1121 and 1123 kept 1119's key (Matt, 31 Oct 2026: no new launcher)
 #define OCTR_CLIENT_PUBKEY { 0x87, 0xe2, 0xf0, 0x5a, 0x85, 0xac, 0x93, 0xbe, 0xbb, 0xe3, 0x5d, 0xf1, 0xef, 0x23, 0x42, 0x19, 0x65, 0x73, 0x3c, 0xff, 0xac, 0xe8, 0x5f, 0x9c, 0x92, 0x67, 0x33, 0x28, 0xb2, 0x63, 0xad, 0x59 }
 
 // A join refused for its signature counts against its address: this many
